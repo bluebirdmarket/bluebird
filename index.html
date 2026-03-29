@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bluebird Market — Premium Grocer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"/>
+<style>
+/* ── INVOICE MODAL ─────────────────────────────────────── */
+.inv-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.inv-overlay.open{display:flex}
+.inv-box{background:#0a0a18;border:1px solid #1e1e38;border-radius:20px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:32px;position:relative;font-family:'DM Sans',sans-serif}
+.inv-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.08);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+.inv-brand{text-align:center;margin-bottom:24px;padding-bottom:20px;border-bottom:1px dashed #1e1e38}
+.inv-brand .logo{font-size:36px;margin-bottom:4px}
+.inv-brand h2{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:#e8e8f4}
+.inv-brand p{font-size:12px;color:#7070a0;margin-top:2px}
+.inv-number{font-size:11px;font-weight:700;color:#4f8ef7;letter-spacing:1px;margin-top:8px}
+
+.status-track{display:flex;align-items:center;justify-content:center;gap:0;margin:20px 0;padding:16px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid #1e1e38}
+.track-step{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.track-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #1e1e38;background:#0a0a18;transition:all .3s}
+.track-dot.done{background:rgba(0,212,170,.15);border-color:#00d4aa}
+.track-dot.active{background:rgba(79,142,247,.15);border-color:#4f8ef7;box-shadow:0 0 12px rgba(79,142,247,.3)}
+.track-label{font-size:10px;color:#7070a0;font-weight:600;text-align:center}
+.track-label.active{color:#4f8ef7}
+.track-label.done{color:#00d4aa}
+.track-line{flex:1;height:2px;background:#1e1e38;margin-bottom:20px}
+.track-line.done{background:#00d4aa}
+
+.inv-section{margin-bottom:16px}
+.inv-section h4{font-size:11px;font-weight:700;color:#7070a0;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px}
+.inv-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px}
+.inv-row:last-child{border-bottom:none}
+.inv-row .item-name{color:#e8e8f4;font-weight:500}
+.inv-row .item-qty{color:#7070a0;font-size:12px;margin-left:4px}
+.inv-row .item-price{color:#e8e8f4;font-weight:600}
+
+.inv-divider{height:1px;background:repeating-linear-gradient(90deg,#1e1e38 0,#1e1e38 8px,transparent 8px,transparent 16px);margin:16px 0}
+
+.inv-totals .inv-row{font-size:13px}
+.inv-totals .inv-row.discount{color:#00d4aa}
+.inv-totals .inv-row.final{font-size:16px;font-weight:700;color:#fff;border-top:1px solid #1e1e38;padding-top:12px;margin-top:4px}
+
+.inv-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.inv-info-item{background:rgba(255,255,255,.03);border:1px solid #1e1e38;border-radius:10px;padding:12px}
+.inv-info-item .label{font-size:10px;color:#7070a0;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.inv-info-item .value{font-size:13px;color:#e8e8f4;font-weight:600}
+
+.inv-membership{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.inv-membership.gold    {background:rgba(245,200,66,.12);color:#f5c842;border:1px solid rgba(245,200,66,.3)}
+.inv-membership.silver  {background:rgba(192,200,216,.1);color:#c0c8d8;border:1px solid rgba(192,200,216,.2)}
+.inv-membership.platinum{background:rgba(168,230,207,.1);color:#a8e6cf;border:1px solid rgba(168,230,207,.2)}
+.inv-membership.standard{background:rgba(112,112,160,.1);color:#8888aa;border:1px solid rgba(112,112,160,.2)}
+
+.inv-actions{display:flex;gap:10px;margin-top:20px}
+.inv-btn{flex:1;padding:12px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .2s}
+.inv-btn-primary{background:linear-gradient(135deg,#2563eb,#4f8ef7);color:#fff}
+.inv-btn-primary:hover{opacity:.88}
+.inv-btn-outline{background:transparent;color:#e8e8f4;border:1px solid #1e1e38}
+.inv-btn-outline:hover{background:rgba(255,255,255,.05)}
+.inv-btn-refresh{background:rgba(0,212,170,.1);color:#00d4aa;border:1px solid rgba(0,212,170,.2)}
+
+/* MY ORDERS BUTTON */
+.my-orders-btn{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#e8e8f4;background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.2);border-radius:8px;padding:6px 12px;cursor:pointer;text-decoration:none;margin-right:6px;transition:background .2s}
+.my-orders-btn:hover{background:rgba(0,212,170,.2)}
+
+/* FUEL PRICE BANNER */
+.fuel-banner{background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.18);border-radius:14px;padding:12px 20px;margin:0 auto 20px;max-width:880px;display:flex;align-items:center;gap:12px;font-size:13px}
+.fuel-banner .fuel-icon{font-size:22px}
+.fuel-banner .fuel-label{color:#7070a0;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.fuel-banner .fuel-price{color:#f5c842;font-size:17px;font-weight:700}
+.fuel-banner .fuel-note{color:#7070a0;font-size:11px;margin-top:2px}
+
+/* CONTACT SECTION */
+.contact-section{padding:60px 24px;text-align:center}
+.contact-section h2{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:600;margin-bottom:8px}
+.contact-section p.sub{color:#7070a0;font-size:14px;margin-bottom:36px}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;max-width:700px;margin:0 auto}
+.contact-card{background:rgba(15,15,30,.8);border:1px solid #1e1e38;border-radius:16px;padding:24px 20px;text-align:center}
+.contact-card .c-icon{font-size:30px;margin-bottom:10px}
+.contact-card .c-label{font-size:11px;font-weight:700;color:#7070a0;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+.contact-card .c-value{font-size:14px;font-weight:600;color:#e8e8f4}
+.contact-card a{color:#4f8ef7;text-decoration:none}
+.contact-card a:hover{text-decoration:underline}
+
+/* PAYMENT MODE SELECTOR */
+.payment-mode-wrap{margin-bottom:14px}
+.payment-mode-wrap label{display:block;font-size:11px;font-weight:600;color:#7070a0;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.payment-options{display:flex;gap:10px}
+.pay-opt{flex:1;border:1.5px solid #1e1e38;border-radius:10px;padding:10px;text-align:center;cursor:pointer;transition:all .2s;background:transparent}
+.pay-opt:hover{border-color:#4f8ef7;background:rgba(79,142,247,.05)}
+.pay-opt.selected{border-color:#4f8ef7;background:rgba(79,142,247,.1)}
+.pay-opt .p-icon{font-size:20px;margin-bottom:4px}
+.pay-opt .p-name{font-size:12px;font-weight:600;color:#e8e8f4}
+
+/* PAYMENT BADGE ON INVOICE */
+.pay-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-top:6px}
+.pay-badge.cash{background:rgba(0,212,170,.1);color:#00d4aa;border:1px solid rgba(0,212,170,.2)}
+.pay-badge.online{background:rgba(79,142,247,.1);color:#4f8ef7;border:1px solid rgba(79,142,247,.2)}
+
+/* PRODUCT STOCK BADGE */
+.product-stock{font-size:11px;margin-top:4px;font-weight:600}
+.product-stock.low{color:#ffb347}
+.product-stock.out{color:#ff4d6d}
+
+/* print styles */
+@media print{
+  body>*:not(.inv-overlay){display:none!important}
+  .inv-overlay{position:static;background:white;display:block!important}
+  .inv-box{border:none;background:white;color:#000;max-height:none}
+  .inv-close,.inv-actions{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-layer">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+  <div class="noise-overlay"></div>
+</div>
+
+<!-- NAVIGATION -->
+<nav class="navbar glass-nav" id="navbar">
+  <div class="nav-inner">
+    <div class="nav-logo" id="navLogo" title="Bluebird Market">
+      <svg class="logo-bird" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 32 C8 20 18 10 30 12 C38 13 44 8 44 8 C44 8 40 18 34 20 C40 22 44 30 38 36 C32 42 20 42 14 38 C10 36 8 34 8 32Z" fill="url(#birdGrad)" opacity="0.9"/>
+        <path d="M14 38 C10 36 8 34 8 32 C6 36 8 42 14 44 C18 46 26 44 28 42 C22 42 16 41 14 38Z" fill="url(#birdGrad2)" opacity="0.7"/>
+        <circle cx="36" cy="14" r="2" fill="#e8f4ff"/>
+        <defs>
+          <linearGradient id="birdGrad" x1="8" y1="8" x2="44" y2="44"><stop offset="0%" stop-color="#4fc3f7"/><stop offset="100%" stop-color="#0074D9"/></linearGradient>
+          <linearGradient id="birdGrad2" x1="8" y1="32" x2="28" y2="44"><stop offset="0%" stop-color="#0057a8"/><stop offset="100%" stop-color="#003875"/></linearGradient>
+        </defs>
+      </svg>
+      <div class="logo-text">
+        <span class="logo-name">Bluebird</span>
+        <span class="logo-sub">Market</span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <a href="#shop" class="nav-link active">Shop</a>
+      <a href="#about" class="nav-link">About</a>
+      <a href="#pickup" class="nav-link">Pickup</a>
+      <a href="#contact" class="nav-link">Contact</a>
+    </div>
+
+    <div class="nav-right">
+      <div class="search-wrap">
+        <input type="text" id="globalSearch" class="nav-search" placeholder="Search products…" autocomplete="off"/>
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </div>
+
+      <!-- Account area — shown/hidden by JS -->
+      <a href="#" class="my-orders-btn" id="myOrdersBtn" onclick="openMyOrders();return false;" style="display:none">📋 My Orders</a>
+      <div class="member-badge" id="memberBadge" style="display:none;align-items:center;gap:8px;margin-right:8px">
+        <span id="memberName" style="font-size:11px;font-weight:700"></span>
+        <span id="memberDiscount" style="font-size:10px;background:rgba(0,212,170,.15);color:#00d4aa;padding:2px 8px;border-radius:20px;font-weight:700;display:none"></span>
+        <a href="#" onclick="doLogout();return false;" style="font-size:12px;color:#8888aa;text-decoration:none;border:1px solid #2a2a4a;border-radius:6px;padding:4px 10px">Logout</a>
+      </div>
+      <a href="login.html" id="signInBtn" style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e8e8f0;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);border-radius:8px;padding:7px 14px;text-decoration:none;margin-right:8px;transition:background .2s">
+        👤 Sign In
+      </a>
+
+      <button class="cart-btn" id="cartBtn" aria-label="Open cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="shop">
+  <div class="hero-content">
+    <p class="hero-eyebrow">Fresh · Curated · Premium</p>
+    <h1 class="hero-title">Market<br/><em>Redefined</em></h1>
+    <p class="hero-desc">Hand-selected produce, artisan goods, and pantry essentials — ready for curbside pickup.</p>
+    <a href="#catalog" class="hero-cta"><span>Shop Now</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </a>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-card glass-card"><div class="hcard-tag">Today's Pick</div><div class="hcard-icon">🫐</div><div class="hcard-price">$4.99 / pint</div></div>
+    <div class="hero-card glass-card hc2"><div class="hcard-tag">Fresh</div><div class="hcard-icon">🥦</div><div class="hcard-price">$2.49 / bunch</div></div>
+    <div class="hero-card glass-card hc3"><div class="hcard-tag">Artisan</div><div class="hcard-icon">🍞</div><div class="hcard-price">$6.99 each</div></div>
+  </div>
+</section>
+
+<!-- FUEL PRICE BANNER -->
+<div style="padding:0 24px" id="fuelBannerWrap" class="hidden">
+  <div class="fuel-banner">
+    <span class="fuel-icon">⛽</span>
+    <div>
+      <div class="fuel-label">Today's Fuel Price</div>
+      <div class="fuel-price" id="fuelPriceDisplay">—</div>
+      <div class="fuel-note" id="fuelPriceNote">Updated by store</div>
+    </div>
+  </div>
+</div>
+
+<!-- CATALOG -->
+<section class="catalog-section" id="catalog">
+  <div class="section-header">
+    <h2 class="section-title">Our Collection</h2>
+    <p class="section-sub">Tap any item to add it to your basket</p>
+  </div>
+  <div class="filter-bar glass-card">
+    <button class="filter-btn active" data-cat="all">All</button>
+    <button class="filter-btn" data-cat="produce">Produce</button>
+    <button class="filter-btn" data-cat="dairy">Dairy</button>
+    <button class="filter-btn" data-cat="bakery">Bakery</button>
+    <button class="filter-btn" data-cat="pantry">Pantry</button>
+    <button class="filter-btn" data-cat="beverages">Beverages</button>
+    <button class="filter-btn" data-cat="meat">Meat</button>
+  </div>
+  <div class="loading-state" id="loadingState"><div class="loading-spinner"></div><p>Fetching fresh products…</p></div>
+  <div class="error-state hidden" id="errorState"><div class="error-icon">⚠️</div><p id="errorMsg">Could not load products.</p><button class="retry-btn" onclick="loadProducts()">Retry</button></div>
+  <div class="product-grid" id="productGrid"></div>
+  <div class="empty-state hidden" id="emptyState"><p>No products match your search.</p></div>
+</section>
+
+<!-- ABOUT -->
+<section class="info-section" id="about">
+  <div class="info-grid">
+    <div class="info-card glass-card"><div class="info-icon">🌿</div><h3>Sustainably Sourced</h3><p>Every product is thoughtfully selected from local farms and ethical producers who share our values.</p></div>
+    <div class="info-card glass-card"><div class="info-icon">🚗</div><h3>Curbside Pickup</h3><p>Choose your preferred pickup window and we'll have your order perfectly packed and waiting for you.</p></div>
+    <div class="info-card glass-card"><div class="info-icon">✨</div><h3>Premium Quality</h3><p>We taste, test, and curate everything so your family gets only the finest ingredients available.</p></div>
+  </div>
+</section>
+
+<!-- CONTACT SECTION -->
+<section class="contact-section" id="contact">
+  <h2>Get in Touch</h2>
+  <p class="sub">We're here to help — visit us or reach out anytime</p>
+  <div class="contact-grid">
+    <div class="contact-card">
+      <div class="c-icon">📍</div>
+      <div class="c-label">Location</div>
+      <div class="c-value">Bluebird Market<br/>Mehsana, Gujarat</div>
+    </div>
+    <div class="contact-card">
+      <div class="c-icon">📞</div>
+      <div class="c-label">Phone</div>
+      <div class="c-value"><a href="tel:+919876543210">+91 98765 43210</a></div>
+    </div>
+    <div class="contact-card">
+      <div class="c-icon">✉️</div>
+      <div class="c-label">Email</div>
+      <div class="c-value"><a href="mailto:hello@bluebirdmarket.in">hello@bluebirdmarket.in</a></div>
+    </div>
+    <div class="contact-card">
+      <div class="c-icon">🕐</div>
+      <div class="c-label">Store Hours</div>
+      <div class="c-value">Mon–Sat: 9 AM – 8 PM<br/>Sun: 10 AM – 6 PM</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer" id="siteFooter">
+  <div class="footer-inner">
+    <div class="footer-brand"><span class="footer-logo">🐦 Bluebird Market</span><p>Premium groceries, delivered with care.</p></div>
+    <div class="footer-links">
+      <a href="#shop">Shop</a>
+      <a href="#about">About</a>
+      <a href="#pickup">Pickup</a>
+      <a href="#contact">Contact</a>
+      <a href="#" id="adminTrigger" class="admin-trigger" title="© 2025">·</a>
+    </div>
+  </div>
+</footer>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay"></div>
+<aside class="cart-drawer glass-card" id="cartDrawer">
+  <div class="cart-header"><h2>Your Basket</h2><button class="close-btn" id="closeCart">✕</button></div>
+  <div class="cart-items" id="cartItems">
+    <div class="cart-empty" id="cartEmpty"><span>🛒</span><p>Your basket is empty</p></div>
+  </div>
+  <div class="cart-footer" id="cartFooter" style="display:none">
+    <!-- Discount banner for members -->
+    <div id="cartDiscountBanner" style="display:none;background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.2);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#00d4aa;font-weight:600"></div>
+
+    <div class="cart-total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+
+    <div class="pickup-wrap">
+      <label for="pickupTime">Pickup Window</label>
+      <select id="pickupTime" class="pickup-select">
+        <option value="">— Select a time —</option>
+        <option value="Today 10:00 AM – 11:00 AM">Today 10:00 AM – 11:00 AM</option>
+        <option value="Today 12:00 PM – 1:00 PM">Today 12:00 PM – 1:00 PM</option>
+        <option value="Today 2:00 PM – 3:00 PM">Today 2:00 PM – 3:00 PM</option>
+        <option value="Today 4:00 PM – 5:00 PM">Today 4:00 PM – 5:00 PM</option>
+        <option value="Tomorrow 9:00 AM – 10:00 AM">Tomorrow 9:00 AM – 10:00 AM</option>
+        <option value="Tomorrow 11:00 AM – 12:00 PM">Tomorrow 11:00 AM – 12:00 PM</option>
+      </select>
+    </div>
+
+    <!-- PAYMENT MODE -->
+    <div class="payment-mode-wrap">
+      <label>Payment Method</label>
+      <div class="payment-options">
+        <div class="pay-opt selected" id="payOptCash" onclick="selectPayment('cash')">
+          <div class="p-icon">💵</div>
+          <div class="p-name">Cash on Pickup</div>
+        </div>
+        <div class="pay-opt" id="payOptOnline" onclick="selectPayment('online')">
+          <div class="p-icon">💳</div>
+          <div class="p-name">Online Payment</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="customer-info" id="customerInfoWrap">
+      <input type="text" id="custName" placeholder="Your Name" class="info-input"/>
+      <input type="tel" id="custPhone" placeholder="Phone Number" class="info-input"/>
+    </div>
+
+    <!-- Guest checkout blocker -->
+    <div id="guestBlocker" style="display:none;background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);border-radius:10px;padding:14px;text-align:center;margin-bottom:10px">
+      <div style="font-size:20px;margin-bottom:6px">🔒</div>
+      <div style="font-size:13px;font-weight:600;color:#f5c842;margin-bottom:8px">Sign in to place your order</div>
+      <div style="font-size:12px;color:#7070a0;margin-bottom:12px">Create an account to unlock ordering, order tracking, and member discounts.</div>
+      <a href="login.html" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#4f8ef7);color:#fff;border-radius:8px;padding:9px 22px;font-size:13px;font-weight:600;text-decoration:none">Sign In / Register</a>
+    </div>
+
+    <button class="checkout-btn" id="checkoutBtn">
+      <span>Place Order</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="toast-icon">✓</span><span id="toastMsg">Order placed successfully!</span></div>
+
+<!-- ADMIN LOGIN MODAL -->
+<div class="modal-overlay hidden" id="adminModal">
+  <div class="modal-box glass-card">
+    <button class="close-btn modal-close" onclick="closeAdminModal()">✕</button>
+    <div class="modal-logo">🔒</div>
+    <h2>Staff Access</h2>
+    <p class="modal-sub">Authorized personnel only</p>
+    <input type="password" id="adminPw" class="info-input" placeholder="Enter passcode"/>
+    <p class="login-error hidden" id="loginError">Incorrect passcode</p>
+    <button class="checkout-btn" onclick="submitAdminLogin()">Authenticate</button>
+  </div>
+</div>
+
+<!-- INVOICE MODAL -->
+<div class="inv-overlay" id="invoiceModal">
+  <div class="inv-box">
+    <button class="inv-close" onclick="closeInvoice()">✕</button>
+
+    <div class="inv-brand">
+      <div class="logo">🫐</div>
+      <h2>Bluebird Market</h2>
+      <p>Premium Grocery Store</p>
+      <div class="inv-number" id="invOrderId">ORDER #—</div>
+    </div>
+
+    <div class="status-track" id="statusTrack">
+      <div class="track-step">
+        <div class="track-dot" id="dot-pending">📋</div>
+        <div class="track-label" id="lbl-pending">Placed</div>
+      </div>
+      <div class="track-line" id="line1"></div>
+      <div class="track-step">
+        <div class="track-dot" id="dot-confirmed">✅</div>
+        <div class="track-label" id="lbl-confirmed">Confirmed</div>
+      </div>
+      <div class="track-line" id="line2"></div>
+      <div class="track-step">
+        <div class="track-dot" id="dot-ready">📦</div>
+        <div class="track-label" id="lbl-ready">Ready</div>
+      </div>
+      <div class="track-line" id="line3"></div>
+      <div class="track-step">
+        <div class="track-dot" id="dot-done">🎉</div>
+        <div class="track-label" id="lbl-done">Done</div>
+      </div>
+    </div>
+
+    <div class="inv-info-grid">
+      <div class="inv-info-item"><div class="label">Customer</div><div class="value" id="invName">—</div></div>
+      <div class="inv-info-item"><div class="label">Phone</div><div class="value" id="invPhone">—</div></div>
+      <div class="inv-info-item"><div class="label">Pickup Window</div><div class="value" id="invPickup">—</div></div>
+      <div class="inv-info-item"><div class="label">Placed At</div><div class="value" id="invDate">—</div></div>
+    </div>
+
+    <div style="margin-bottom:16px" id="invMembershipRow"></div>
+    <div style="margin-bottom:16px" id="invPaymentRow"></div>
+
+    <div class="inv-section">
+      <h4>Items Ordered</h4>
+      <div id="invItems"></div>
+    </div>
+
+    <div class="inv-divider"></div>
+
+    <div class="inv-totals inv-section" id="invTotals"></div>
+
+    <div class="inv-actions">
+      <button class="inv-btn inv-btn-refresh" onclick="refreshOrderStatus()" id="refreshBtn">⟳ Refresh Status</button>
+      <button class="inv-btn inv-btn-outline" onclick="printInvoice()">🖨️ Print</button>
+      <button class="inv-btn inv-btn-primary" onclick="downloadInvoice()">⬇️ Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY ORDERS MODAL -->
+<div class="inv-overlay" id="myOrdersModal">
+  <div class="inv-box" style="max-width:560px">
+    <button class="inv-close" onclick="document.getElementById('myOrdersModal').classList.remove('open')">✕</button>
+    <div class="inv-brand">
+      <div class="logo">📋</div>
+      <h2>My Orders</h2>
+      <p>Your order history</p>
+    </div>
+    <div id="myOrdersList"></div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="admin-panel" id="adminPanel" style="display:none">
+  <div class="admin-topbar glass-nav">
+    <h2>🛡️ Admin Dashboard</h2>
+    <div class="admin-actions">
+      <button class="admin-refresh-btn" onclick="loadOrders()">↻ Refresh</button>
+      <button class="admin-logout-btn" onclick="doAdminLogout()">Logout</button>
+    </div>
+  </div>
+  <div class="admin-stats" id="adminStats">
+    <div class="stat-card glass-card"><div class="stat-val" id="statOrders">—</div><div class="stat-label">Total Orders</div></div>
+    <div class="stat-card glass-card"><div class="stat-val" id="statRevenue">—</div><div class="stat-label">Revenue</div></div>
+    <div class="stat-card glass-card"><div class="stat-val" id="statProducts">—</div><div class="stat-label">Products</div></div>
+  </div>
+  <div class="admin-orders glass-card">
+    <h3>Recent Orders</h3>
+    <div class="table-wrap">
+      <table class="orders-table" id="ordersTable">
+        <thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Payment</th><th>Pickup</th><th>Placed At</th></tr></thead>
+        <tbody id="ordersBody"><tr><td colspan="8" class="table-loading">Loading orders…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIGURATION
+// ═══════════════════════════════════════════════════════════
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqEQJIcHqtMnrOH4OfrBjBvD_7K020ygOnTomY4g4Jf2K-bxls4oWB8jdHx1w3SGjYaw/exec";
+
+async function gasPost(payload) {
+  const form = new URLSearchParams();
+  form.append('data', JSON.stringify(payload));
+  const res = await fetch(GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+    redirect: 'follow'
+  });
+  return res.json();
+}
+async function gasGet(params) {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(GOOGLE_SCRIPT_URL + '?' + qs, { redirect: 'follow' });
+  return res.json();
+}
+
+// ═══════════════════════════════════════════════════════════
+// CUSTOMER STATE
+// ═══════════════════════════════════════════════════════════
+let CUSTOMER = null;
+try {
+  CUSTOMER = JSON.parse(localStorage.getItem('bb_customer') || 'null');
+} catch(e) { CUSTOMER = null; }
+
+const isLoggedIn = !!(CUSTOMER && CUSTOMER.id);
+
+function doLogout() {
+  localStorage.removeItem('bb_customer');
+  window.location.href = 'index.html';
+}
+
+// Update nav to show login state
+function updateNavAuth() {
+  const signInBtn    = document.getElementById('signInBtn');
+  const memberBadge  = document.getElementById('memberBadge');
+  const myOrdersBtn  = document.getElementById('myOrdersBtn');
+  const memberName   = document.getElementById('memberName');
+  const memberDisc   = document.getElementById('memberDiscount');
+
+  if (isLoggedIn) {
+    signInBtn.style.display   = 'none';
+    memberBadge.style.display = 'flex';
+    myOrdersBtn.style.display = 'flex';
+    memberName.textContent    = '👤 ' + CUSTOMER.name.split(' ')[0];
+    if (CUSTOMER.discount > 0) {
+      memberDisc.textContent  = CUSTOMER.discount + '% off';
+      memberDisc.style.display = 'inline';
+    }
+    // Show guest blocker vs checkout button
+    document.getElementById('guestBlocker').style.display  = 'none';
+    document.getElementById('checkoutBtn').style.display   = 'block';
+    document.getElementById('customerInfoWrap').style.display = 'block';
+    // Auto-fill name/phone
+    if (CUSTOMER.name)  document.getElementById('custName').value  = CUSTOMER.name;
+    if (CUSTOMER.phone) document.getElementById('custPhone').value = CUSTOMER.phone;
+  } else {
+    signInBtn.style.display   = 'flex';
+    memberBadge.style.display = 'none';
+    myOrdersBtn.style.display = 'none';
+    // Block checkout for guests
+    document.getElementById('guestBlocker').style.display  = 'block';
+    document.getElementById('checkoutBtn').style.display   = 'none';
+    document.getElementById('customerInfoWrap').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PAYMENT MODE
+// ═══════════════════════════════════════════════════════════
+let selectedPayment = 'cash';
+
+function selectPayment(mode) {
+  selectedPayment = mode;
+  document.getElementById('payOptCash').classList.toggle('selected',   mode === 'cash');
+  document.getElementById('payOptOnline').classList.toggle('selected', mode === 'online');
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let allProducts = [];
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('bluebirdCart') || '[]'); } catch(e) { cart = []; }
+let activeCategory  = 'all';
+let searchQuery     = '';
+let currentOrderData = null;
+let statusRefreshTimer = null;
+
+// ═══════════════════════════════════════════════════════════
+// BOOTSTRAP
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  updateNavAuth();
+  renderCart();
+  loadProducts();
+  loadFuelPrice();
+  initAdminTrigger();
+  bindSearch();
+  bindFilters();
+  bindCartUI();
+});
+
+// ═══════════════════════════════════════════════════════════
+// FUEL PRICE
+// ═══════════════════════════════════════════════════════════
+async function loadFuelPrice() {
+  try {
+    const data = await gasGet({ action: 'get_fuel_price' });
+    if (data && data.price) {
+      document.getElementById('fuelPriceDisplay').textContent = '₹' + data.price + ' / L';
+      if (data.note) document.getElementById('fuelPriceNote').textContent = data.note;
+      document.getElementById('fuelBannerWrap').classList.remove('hidden');
+    }
+  } catch(e) { /* silently skip if not set */ }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRODUCTS
+// ═══════════════════════════════════════════════════════════
+async function loadProducts() {
+  const grid    = document.getElementById('productGrid');
+  const loading = document.getElementById('loadingState');
+  const errorDiv = document.getElementById('errorState');
+  const empty   = document.getElementById('emptyState');
+  grid.innerHTML = '';
+  errorDiv.classList.add('hidden');
+  empty.classList.add('hidden');
+  loading.classList.remove('hidden');
+
+  try {
+    const data = await gasGet({ action: 'get_products' });
+    if (data.error) throw new Error(data.error);
+    allProducts = Array.isArray(data) ? data : (data.products || data.data || []);
+    loading.classList.add('hidden');
+    renderProducts();
+    document.getElementById('statProducts').textContent = allProducts.length;
+  } catch (err) {
+    loading.classList.add('hidden');
+    document.getElementById('errorMsg').textContent = err.message || 'Failed to load products.';
+    errorDiv.classList.remove('hidden');
+  }
+}
+
+// FIX: No flicker — full re-render without blinking
+function renderProducts() {
+  const grid  = document.getElementById('productGrid');
+  const empty = document.getElementById('emptyState');
+  const filtered = allProducts.filter(p => {
+    const matchCat    = activeCategory === 'all' || (p.category || '').toLowerCase() === activeCategory;
+    const matchSearch = !searchQuery || (p.name || '').toLowerCase().includes(searchQuery) || (p.description || '').toLowerCase().includes(searchQuery);
+    return matchCat && matchSearch;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  grid.innerHTML = filtered.map((p, i) => {
+    const inCart = cart.find(c => c.id === p.id);
+    const qty    = inCart ? inCart.qty : 0;
+    const stock  = parseInt(p.stock) || 0;
+    const outOfStock = stock === 0;
+    const lowStock   = stock > 0 && stock <= 5;
+
+    let actionHtml = '';
+    if (outOfStock) {
+      actionHtml = `<button class="add-btn disabled" disabled>Out of Stock</button>`;
+    } else if (qty === 0) {
+      actionHtml = `<button class="add-btn" onclick="addToCart('${p.id}')">Add to Basket</button>`;
+    } else {
+      actionHtml = `<div class="qty-control"><button class="qty-btn" onclick="changeQty('${p.id}',-1)">−</button><span class="qty-display">${qty}</span><button class="qty-btn" onclick="changeQty('${p.id}',1)">+</button></div>`;
+    }
+
+    return `
+    <div class="product-card glass-card" style="animation-delay:${i * 0.05}s" data-id="${p.id}">
+      <div class="product-badge">${escHtml(p.category || 'Item')}</div>
+      <div class="product-emoji">${escHtml(p.emoji || '🛒')}</div>
+      <div class="product-info">
+        <h3 class="product-name">${escHtml(p.name)}</h3>
+        <p class="product-desc">${escHtml(p.description || '')}</p>
+        <div class="product-meta">
+          <span class="product-price">$${parseFloat(p.price || 0).toFixed(2)}</span>
+          <span class="product-unit">${escHtml(p.unit || '')}</span>
+        </div>
+        ${outOfStock
+          ? `<p class="product-stock out">✗ Out of stock</p>`
+          : lowStock
+            ? `<p class="product-stock low">⚡ Only ${stock} left</p>`
+            : `<p class="product-stock">✓ In stock (${stock})</p>`}
+      </div>
+      ${actionHtml}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CART
+// ═══════════════════════════════════════════════════════════
+function addToCart(id) {
+  const product = allProducts.find(p => p.id === id);
+  if (!product) return;
+  const stock = parseInt(product.stock) || 0;
+  const existing = cart.find(c => c.id === id);
+  const currentQty = existing ? existing.qty : 0;
+
+  // FIX: Stock validation
+  if (currentQty >= stock) {
+    showToast(`Only ${stock} available in stock!`, true);
+    return;
+  }
+
+  if (existing) existing.qty++;
+  else cart.push({ id, name: product.name, price: parseFloat(product.price), qty: 1, emoji: product.emoji || '🛒', stock });
+
+  saveCart();
+  renderProducts(); // re-render to show qty control (no flicker because innerHTML replaces)
+  renderCart();
+  showAddAnimation(id);
+}
+
+function changeQty(id, delta) {
+  const product = allProducts.find(p => p.id === id);
+  const item    = cart.find(c => c.id === id);
+  if (!item) return;
+
+  if (delta > 0 && product) {
+    const stock = parseInt(product.stock) || 0;
+    if (item.qty >= stock) {
+      showToast(`Only ${stock} available in stock!`, true);
+      return;
+    }
+  }
+
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+  saveCart();
+  renderProducts();
+  renderCart();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  saveCart();
+  renderProducts();
+  renderCart();
+}
+
+function saveCart() {
+  localStorage.setItem('bluebirdCart', JSON.stringify(cart));
+}
+
+function renderCart() {
+  const count         = cart.reduce((s, c) => s + c.qty, 0);
+  const originalTotal = cart.reduce((s, c) => s + c.qty * c.price, 0);
+  const discount      = (CUSTOMER && CUSTOMER.discount) || 0;
+  const finalTotal    = originalTotal * (1 - discount / 100);
+
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartCount').classList.toggle('has-items', count > 0);
+
+  const itemsEl   = document.getElementById('cartItems');
+  const footerEl  = document.getElementById('cartFooter');
+  const totalEl   = document.getElementById('cartTotal');
+  const bannerEl  = document.getElementById('cartDiscountBanner');
+
+  if (!cart.length) {
+    itemsEl.innerHTML = '<div class="cart-empty" style="display:flex"><span>🛒</span><p>Your basket is empty</p></div>';
+    footerEl.style.display = 'none';
+    return;
+  }
+
+  footerEl.style.display = 'block';
+  totalEl.textContent = '$' + finalTotal.toFixed(2) + (discount > 0 ? ` (after ${discount}% discount)` : '');
+
+  if (discount > 0) {
+    bannerEl.textContent = `🎉 ${discount}% ${CUSTOMER.membership} member discount applied! You save $${(originalTotal - finalTotal).toFixed(2)}`;
+    bannerEl.style.display = 'block';
+  } else {
+    bannerEl.style.display = 'none';
+  }
+
+  itemsEl.innerHTML = cart.map(c => `
+    <div class="cart-item">
+      <span class="ci-emoji">${c.emoji}</span>
+      <div class="ci-info">
+        <span class="ci-name">${escHtml(c.name)}</span>
+        <span class="ci-price">$${(c.price * c.qty).toFixed(2)}</span>
+      </div>
+      <div class="ci-qty">
+        <button onclick="changeQty('${c.id}',-1)">−</button>
+        <span>${c.qty}</span>
+        <button onclick="changeQty('${c.id}',1)">+</button>
+      </div>
+      <button class="ci-remove" onclick="removeFromCart('${c.id}')">✕</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CHECKOUT — LOGIN REQUIRED
+// ═══════════════════════════════════════════════════════════
+document.getElementById('checkoutBtn').addEventListener('click', async () => {
+  // Safety check — should not be visible to guests but just in case
+  if (!isLoggedIn) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const name   = document.getElementById('custName').value.trim();
+  const phone  = document.getElementById('custPhone').value.trim();
+  const pickup = document.getElementById('pickupTime').value;
+
+  if (!name)   return showToast('Please enter your name.', true);
+  if (!phone)  return showToast('Please enter your phone number.', true);
+  if (!pickup) return showToast('Please select a pickup window.', true);
+  if (!cart.length) return showToast('Your basket is empty.', true);
+
+  const btn = document.getElementById('checkoutBtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  const original   = cart.reduce((s, c) => s + c.qty * c.price, 0);
+  const discount   = (CUSTOMER && CUSTOMER.discount) || 0;
+  const finalTotal = original * (1 - discount / 100);
+
+  const payload = {
+    action:         'place_order',
+    customer_name:  name,
+    phone:          phone,
+    pickup_time:    pickup,
+    payment_mode:   selectedPayment,
+    items:          cart,
+    original_total: original.toFixed(2),
+    discount_pct:   discount,
+    total:          finalTotal.toFixed(2),
+    customer_id:    CUSTOMER.id || '',
+    membership:     CUSTOMER.membership || 'standard',
+    placed_at:      new Date().toLocaleString('en-IN')
+  };
+
+  try {
+    const data = await gasPost(payload);
+
+    if (data && (data.success === true || data.status === 'ok')) {
+      currentOrderData = {
+        order_id:       data.order_id || ('ORD-' + Date.now()),
+        customer_name:  name,
+        phone,
+        pickup_time:    pickup,
+        payment_mode:   selectedPayment,
+        items:          [...cart],
+        original_total: original,
+        discount_pct:   discount,
+        total:          finalTotal,
+        membership:     CUSTOMER.membership || 'standard',
+        placed_at:      new Date().toLocaleString('en-IN'),
+        status:         'Pending'
+      };
+      saveOrderToHistory(currentOrderData);
+      cart = [];
+      saveCart();
+      renderCart();
+      renderProducts();
+      closeCart();
+      showToast(discount > 0 ? `🎉 Order placed! ${discount}% discount applied!` : '🎉 Order placed! See you at pickup.');
+      setTimeout(() => openInvoice(currentOrderData), 500);
+    } else {
+      showToast(data.message || 'Order failed. Please try again.', true);
+    }
+  } catch(err) {
+    // Offline fallback — generate local receipt
+    currentOrderData = {
+      order_id:       'ORD-' + Date.now(),
+      customer_name:  name,
+      phone,
+      pickup_time:    pickup,
+      payment_mode:   selectedPayment,
+      items:          [...cart],
+      original_total: original,
+      discount_pct:   discount,
+      total:          finalTotal,
+      membership:     (CUSTOMER && CUSTOMER.membership) || 'standard',
+      placed_at:      new Date().toLocaleString('en-IN'),
+      status:         'Pending'
+    };
+    saveOrderToHistory(currentOrderData);
+    cart = [];
+    saveCart();
+    renderCart();
+    renderProducts();
+    closeCart();
+    showToast('✅ Order placed! (Offline receipt generated)', false);
+    setTimeout(() => openInvoice(currentOrderData), 500);
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
+// ORDER HISTORY
+// ═══════════════════════════════════════════════════════════
+function saveOrderToHistory(order) {
+  const key = 'bb_orders_' + ((CUSTOMER && CUSTOMER.id) || 'guest');
+  const history = JSON.parse(localStorage.getItem(key) || '[]');
+  history.unshift(order);
+  if (history.length > 20) history.pop();
+  localStorage.setItem(key, JSON.stringify(history));
+}
+function getOrderHistory() {
+  const key = 'bb_orders_' + ((CUSTOMER && CUSTOMER.id) || 'guest');
+  return JSON.parse(localStorage.getItem(key) || '[]');
+}
+
+// ═══════════════════════════════════════════════════════════
+// INVOICE
+// ═══════════════════════════════════════════════════════════
+function openInvoice(order) {
+  currentOrderData = order;
+  renderInvoice(order);
+  document.getElementById('invoiceModal').classList.add('open');
+  clearInterval(statusRefreshTimer);
+  if (order.order_id && !order.order_id.startsWith('ORD-')) {
+    statusRefreshTimer = setInterval(refreshOrderStatus, 15000);
+  }
+}
+
+function closeInvoice() {
+  document.getElementById('invoiceModal').classList.remove('open');
+  clearInterval(statusRefreshTimer);
+}
+
+function renderInvoice(order) {
+  document.getElementById('invOrderId').textContent = 'ORDER #' + (order.order_id || '—');
+  document.getElementById('invName').textContent    = order.customer_name || '—';
+  document.getElementById('invPhone').textContent   = order.phone || '—';
+  document.getElementById('invPickup').textContent  = order.pickup_time || '—';
+  document.getElementById('invDate').textContent    = order.placed_at || '—';
+
+  // Membership badge
+  const mem = order.membership || 'standard';
+  const memEmoji = {standard:'⚪',silver:'🥈',gold:'🥇',platinum:'💎'}[mem] || '⚪';
+  document.getElementById('invMembershipRow').innerHTML = order.discount_pct > 0
+    ? `<span class="inv-membership ${mem}">${memEmoji} ${mem.charAt(0).toUpperCase() + mem.slice(1)} Member — ${order.discount_pct}% discount applied</span>`
+    : '';
+
+  // Payment badge
+  const pm = order.payment_mode || 'cash';
+  document.getElementById('invPaymentRow').innerHTML =
+    `<span class="pay-badge ${pm}">${pm === 'cash' ? '💵 Cash on Pickup' : '💳 Online Payment'}</span>`;
+
+  // Items
+  const items = Array.isArray(order.items) ? order.items : [];
+  document.getElementById('invItems').innerHTML = items.map(item => `
+    <div class="inv-row">
+      <span class="item-name">${escHtml(item.name)} <span class="item-qty">× ${item.qty}</span></span>
+      <span class="item-price">$${(parseFloat(item.price || 0) * parseInt(item.qty || 1)).toFixed(2)}</span>
+    </div>`).join('') || '<div style="color:#7070a0;font-size:13px;padding:8px 0">No items</div>';
+
+  // Totals
+  const orig  = parseFloat(order.original_total || order.total || 0);
+  const disc  = parseFloat(order.discount_pct || 0);
+  const final = parseFloat(order.total || orig);
+  const saved = orig - final;
+  document.getElementById('invTotals').innerHTML = `
+    <div class="inv-row"><span>Subtotal</span><span>$${orig.toFixed(2)}</span></div>
+    ${disc > 0 ? `<div class="inv-row discount"><span>🎉 ${mem.charAt(0).toUpperCase() + mem.slice(1)} Discount (${disc}%)</span><span>−$${saved.toFixed(2)}</span></div>` : ''}
+    <div class="inv-row final"><span>Total Payable</span><span>$${final.toFixed(2)}</span></div>`;
+
+  updateStatusTracker(order.status || 'Pending');
+}
+
+function updateStatusTracker(status) {
+  const s = (status || '').toLowerCase();
+  const isConfirmed = s.includes('confirmed') || s.includes('processing') || s.includes('ready') || s.includes('complet');
+  const isReady     = s.includes('ready') || s.includes('complet');
+  const isDone      = s.includes('complet');
+
+  const setStep = (dotId, lblId, lineId, active, done) => {
+    const dot = document.getElementById(dotId);
+    const lbl = document.getElementById(lblId);
+    if (lineId) { const ln = document.getElementById(lineId); if (ln) ln.classList.toggle('done', done || active); }
+    dot.classList.toggle('done', done);
+    dot.classList.toggle('active', active && !done);
+    lbl.classList.toggle('done', done);
+    lbl.classList.toggle('active', active && !done);
+  };
+  setStep('dot-pending',   'lbl-pending',   null,    true,        isConfirmed);
+  setStep('dot-confirmed', 'lbl-confirmed', 'line1', isConfirmed, isReady);
+  setStep('dot-ready',     'lbl-ready',     'line2', isReady,     isDone);
+  setStep('dot-done',      'lbl-done',      'line3', isDone,      false);
+}
+
+async function refreshOrderStatus() {
+  if (!currentOrderData || !currentOrderData.order_id) return;
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '⟳ Checking…';
+  btn.disabled = true;
+  try {
+    const data = await gasGet({ action: 'get_order', order_id: currentOrderData.order_id });
+    if (data.success && data.order) {
+      currentOrderData.status = data.order.status;
+      updateStatusTracker(data.order.status);
+      btn.textContent = '✅ Updated!';
+    } else {
+      btn.textContent = '⟳ Refresh Status';
+    }
+  } catch(e) {
+    btn.textContent = '⟳ Refresh Status';
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { if (btn) btn.textContent = '⟳ Refresh Status'; }, 2000);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// MY ORDERS
+// ═══════════════════════════════════════════════════════════
+function openMyOrders() {
+  const modal = document.getElementById('myOrdersModal');
+  const list  = document.getElementById('myOrdersList');
+  modal.classList.add('open');
+  const history = getOrderHistory();
+  if (!history.length) {
+    list.innerHTML = '<div style="text-align:center;padding:40px;color:#7070a0"><div style="font-size:40px;margin-bottom:12px">📋</div>No orders yet</div>';
+    return;
+  }
+  list.innerHTML = history.map(o => `
+    <div style="background:rgba(255,255,255,.03);border:1px solid #1e1e38;border-radius:12px;padding:16px;margin-bottom:12px;cursor:pointer" onclick='openInvoice(${JSON.stringify(o).replace(/'/g,"&#39;")})'>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <code style="font-size:11px;color:#4f8ef7">${escHtml(o.order_id)}</code>
+        <span style="font-size:11px;padding:3px 10px;border-radius:20px;font-weight:700;background:rgba(79,142,247,.1);color:#4f8ef7">${escHtml(o.status || 'Pending')}</span>
+      </div>
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">${escHtml(o.customer_name)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#7070a0">
+        <span>📅 ${escHtml(o.pickup_time)}</span>
+        <span style="color:#00d4aa;font-weight:700">$${parseFloat(o.total || 0).toFixed(2)}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRINT / DOWNLOAD
+// ═══════════════════════════════════════════════════════════
+function printInvoice() { window.print(); }
+
+function downloadInvoice() {
+  if (!currentOrderData) return;
+  const o     = currentOrderData;
+  const items = Array.isArray(o.items) ? o.items.map(i => `  ${i.qty}x ${i.name} - $${(parseFloat(i.price || 0) * parseInt(i.qty || 1)).toFixed(2)}`).join('\n') : '';
+  const disc  = parseFloat(o.discount_pct || 0);
+  const orig  = parseFloat(o.original_total || o.total || 0);
+  const final = parseFloat(o.total || orig);
+  const text = `
+====================================
+       BLUEBIRD MARKET
+   Premium Grocery Store
+====================================
+Order ID  : ${o.order_id}
+Date      : ${o.placed_at}
+Status    : ${o.status || 'Pending'}
+Payment   : ${o.payment_mode === 'online' ? 'Online Payment' : 'Cash on Pickup'}
+------------------------------------
+Customer  : ${o.customer_name}
+Phone     : ${o.phone}
+Pickup    : ${o.pickup_time}
+Membership: ${(o.membership || 'standard').toUpperCase()}
+------------------------------------
+ITEMS:
+${items}
+------------------------------------
+Subtotal  : $${orig.toFixed(2)}
+${disc > 0 ? `Discount  : -$${(orig - final).toFixed(2)} (${disc}% ${o.membership} discount)\n` : ''}TOTAL     : $${final.toFixed(2)}
+====================================
+   Thank you for shopping at
+      Bluebird Market!
+====================================
+`;
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = `Invoice_${o.order_id}.txt`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILTERS + SEARCH
+// ═══════════════════════════════════════════════════════════
+function bindFilters() {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCategory = btn.dataset.cat;
+      renderProducts();
+    });
+  });
+}
+function bindSearch() {
+  document.getElementById('globalSearch').addEventListener('input', e => {
+    searchQuery = e.target.value.toLowerCase().trim();
+    renderProducts();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// CART UI
+// ═══════════════════════════════════════════════════════════
+function bindCartUI() {
+  document.getElementById('cartBtn').addEventListener('click', openCart);
+  document.getElementById('closeCart').addEventListener('click', closeCart);
+  document.getElementById('cartOverlay').addEventListener('click', closeCart);
+}
+function openCart()  { document.getElementById('cartDrawer').classList.add('open'); document.getElementById('cartOverlay').classList.add('visible'); document.body.style.overflow = 'hidden'; }
+function closeCart() { document.getElementById('cartDrawer').classList.remove('open'); document.getElementById('cartOverlay').classList.remove('visible'); document.body.style.overflow = ''; }
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN TRIGGER (triple-click the · in footer)
+// ═══════════════════════════════════════════════════════════
+function initAdminTrigger() {
+  let cc = 0, ct;
+  const trigger = document.getElementById('adminTrigger');
+  if (!trigger) return;
+  trigger.addEventListener('click', e => {
+    e.preventDefault();
+    cc++;
+    clearTimeout(ct);
+    ct = setTimeout(() => { cc = 0; }, 600);
+    if (cc >= 3) { cc = 0; document.getElementById('adminModal').classList.remove('hidden'); setTimeout(() => document.getElementById('adminPw')?.focus(), 100); }
+  });
+}
+
+async function submitAdminLogin() {
+  const pw    = document.getElementById('adminPw').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.add('hidden');
+  try {
+    const data = await gasPost({ action: 'admin_login', password: pw });
+    if (data.success) {
+      document.getElementById('adminModal').classList.add('hidden');
+      document.getElementById('adminPw').value = '';
+      document.getElementById('adminPanel').style.display = 'block';
+      loadOrders();
+    } else {
+      errEl.textContent = data.message || 'Incorrect passcode';
+      errEl.classList.remove('hidden');
+      document.getElementById('adminPw').value = '';
+    }
+  } catch(e) {
+    errEl.textContent = 'Connection error. Try again.';
+    errEl.classList.remove('hidden');
+  }
+}
+
+function doAdminLogout() {
+  document.getElementById('adminPanel').style.display = 'none';
+}
+
+function closeAdminModal() {
+  document.getElementById('adminModal').classList.add('hidden');
+  document.getElementById('adminPw').value = '';
+  document.getElementById('loginError').classList.add('hidden');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !document.getElementById('adminModal').classList.contains('hidden')) submitAdminLogin();
+  if (e.key === 'Escape') closeAdminModal();
+});
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN ORDERS (inline panel)
+// ═══════════════════════════════════════════════════════════
+async function loadOrders() {
+  const tbody = document.getElementById('ordersBody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="8" class="table-loading">Loading orders…</td></tr>';
+  try {
+    const data   = await gasGet({ action: 'get_orders' });
+    const orders = Array.isArray(data) ? data : (data.orders || data.data || []);
+    if (!orders.length) { tbody.innerHTML = '<tr><td colspan="8" class="table-loading">No orders yet.</td></tr>'; return; }
+    let revenue = 0;
+    tbody.innerHTML = orders.map(o => {
+      const total = parseFloat(o.total) || 0;
+      revenue += total;
+      const itemsSummary = Array.isArray(o.items) ? o.items.map(i => `${i.qty}× ${i.name}`).join(', ') : (o.items || '—');
+      const pm = o.payment_mode || 'cash';
+      return `<tr>
+        <td><code>${escHtml(o.order_id || '—')}</code></td>
+        <td>${escHtml(o.customer_name || '—')}</td>
+        <td>${escHtml(o.phone || '—')}</td>
+        <td class="items-cell">${escHtml(itemsSummary)}</td>
+        <td><strong>$${total.toFixed(2)}</strong></td>
+        <td><span style="font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700;background:${pm === 'online' ? 'rgba(79,142,247,.12)' : 'rgba(0,212,170,.1)'};color:${pm === 'online' ? '#4f8ef7' : '#00d4aa'}">${pm === 'online' ? '💳 Online' : '💵 Cash'}</span></td>
+        <td>${escHtml(o.pickup_time || '—')}</td>
+        <td>${escHtml(o.placed_at || '—')}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('statOrders').textContent  = orders.length;
+    document.getElementById('statRevenue').textContent = '$' + revenue.toFixed(2);
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="8" class="table-loading">Error: ${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function showAddAnimation(id) {
+  const card = document.querySelector(`.product-card[data-id="${id}"]`);
+  if (!card) return;
+  card.classList.remove('added-anim');
+  void card.offsetWidth;
+  card.classList.add('added-anim');
+  setTimeout(() => card.classList.remove('added-anim'), 600);
+}
+
+function showToast(msg, isError = false) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.className = 'toast' + (isError ? ' toast-error' : '');
+  toast.classList.add('visible');
+  setTimeout(() => toast.classList.remove('visible'), 3500);
+}
+
+function escHtml(str) {
+  if (!str && str !== 0) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+});
+</script>
+</body>
+</html>
